@@ -1,0 +1,666 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Retro Space Game</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      font-family: Arial, sans-serif;
+      background:
+        radial-gradient(circle at 10% 20%, #ff8cf8 1px, transparent 2px),
+        radial-gradient(circle at 80% 30%, #7ee7ff 1px, transparent 2px),
+        radial-gradient(circle at 20% 75%, #ffffff 1px, transparent 2px),
+        radial-gradient(circle at 75% 80%, #ffb46b 1px, transparent 2px),
+        linear-gradient(to bottom, #1b0827, #090312 70%, #0a041b);
+      background-size: 160px 160px, 200px 200px, 180px 180px, 220px 220px, cover;
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      color: #dffcff;
+      overflow: hidden;
+    }
+
+    .game-box {
+      width: 760px;
+      max-width: 95vw;
+      height: 540px;
+      border: 4px solid #6ce7ff;
+      border-radius: 28px;
+      position: relative;
+      background: rgba(8, 10, 28, 0.45);
+      box-shadow: 0 0 12px #6ce7ff, 0 0 24px rgba(108, 231, 255, 0.7), inset 0 0 18px rgba(108, 231, 255, 0.15);
+      overflow: hidden;
+    }
+
+    .top-bar {
+      position: absolute;
+      top: 18px;
+      left: 20px;
+      right: 20px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      text-shadow: 0 0 8px #6ce7ff;
+      font-weight: bold;
+      z-index: 5;
+    }
+
+    .top-left {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .lives {
+      display: flex;
+      gap: 8px;
+    }
+
+    .diamond {
+      width: 16px;
+      height: 16px;
+      border: 2px solid #97f2ff;
+      transform: rotate(45deg);
+      box-shadow: 0 0 8px #97f2ff;
+    }
+
+    .level {
+      font-size: 34px;
+    }
+
+    .progress {
+      width: 140px;
+      height: 22px;
+      border: 2px solid #97f2ff;
+      border-radius: 12px;
+      padding: 3px;
+      box-shadow: 0 0 10px #6ce7ff;
+    }
+
+    .progress-fill {
+      width: 0%;
+      height: 100%;
+      border-radius: 10px;
+      background: repeating-linear-gradient(
+        to right,
+        #97f2ff 0px,
+        #97f2ff 12px,
+        transparent 12px,
+        transparent 16px
+      );
+    }
+
+    .score {
+      font-size: 42px;
+    }
+
+    .game-area {
+      position: absolute;
+      left: 20px;
+      right: 20px;
+      top: 80px;
+      bottom: 80px;
+      overflow: hidden;
+    }
+
+    .lane {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      width: 0;
+      border-left: 3px dashed rgba(151, 242, 255, 0.5);
+    }
+
+    .lane1 {
+      left: 20%;
+    }
+
+    .lane2 {
+      left: 50%;
+    }
+
+    .lane3 {
+      left: 80%;
+    }
+
+    .ship {
+      position: absolute;
+      width: 70px;
+      height: 60px;
+      bottom: 8px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 4;
+      filter: drop-shadow(0 0 10px #ff73f8);
+    }
+
+    .enemy {
+      position: absolute;
+      width: 62px;
+      height: 52px;
+      top: -60px;
+      filter: drop-shadow(0 0 10px #ff73f8);
+    }
+
+    .shot {
+      position: absolute;
+      width: 6px;
+      height: 28px;
+      background: linear-gradient(to top, #97f2ff, white);
+      border-radius: 6px;
+      box-shadow: 0 0 10px #97f2ff;
+    }
+
+    .explosion {
+      position: absolute;
+      width: 54px;
+      height: 54px;
+      z-index: 6;
+      animation: boom 0.4s forwards;
+      filter: drop-shadow(0 0 10px #fff08e);
+    }
+
+    @keyframes boom {
+      from {
+        opacity: 1;
+        transform: scale(0.5);
+      }
+      to {
+        opacity: 0;
+        transform: scale(1.6);
+      }
+    }
+
+    .bottom-bar {
+      position: absolute;
+      left: 20px;
+      right: 20px;
+      bottom: 16px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      z-index: 5;
+    }
+
+    .control-btn {
+      background: transparent;
+      border: none;
+      color: #dffcff;
+      font-size: 24px;
+      font-weight: bold;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      cursor: pointer;
+      text-shadow: 0 0 8px #6ce7ff;
+    }
+
+    .arrow-left,
+    .arrow-right {
+      width: 0;
+      height: 0;
+      border-top: 16px solid transparent;
+      border-bottom: 16px solid transparent;
+      filter: drop-shadow(0 0 6px #97f2ff);
+    }
+
+    .arrow-left {
+      border-right: 24px solid #97f2ff;
+    }
+
+    .arrow-right {
+      border-left: 24px solid #97f2ff;
+    }
+
+    .middle-note {
+      position: absolute;
+      left: 50%;
+      transform: translateX(-50%);
+      bottom: 20px;
+      font-size: 15px;
+      text-shadow: 0 0 8px #6ce7ff;
+      z-index: 5;
+    }
+
+    .overlay {
+      position: absolute;
+      inset: 0;
+      display: none;
+      justify-content: center;
+      align-items: center;
+      background: rgba(6, 8, 20, 0.85);
+      z-index: 10;
+    }
+
+    .overlay-box {
+      width: 420px;
+      max-width: 90%;
+      border: 3px solid #6ce7ff;
+      border-radius: 20px;
+      background: rgba(12, 14, 36, 0.95);
+      box-shadow: 0 0 16px #6ce7ff;
+      text-align: center;
+      padding: 28px 20px;
+    }
+
+    .overlay-box h2 {
+      margin: 0 0 12px;
+      font-size: 40px;
+      text-shadow: 0 0 10px #6ce7ff;
+    }
+
+    .overlay-box p {
+      font-size: 18px;
+      margin-bottom: 20px;
+    }
+
+    .overlay-box button {
+      border: none;
+      background: #97f2ff;
+      color: #06111d;
+      font-weight: bold;
+      font-size: 16px;
+      padding: 12px 22px;
+      border-radius: 12px;
+      cursor: pointer;
+      box-shadow: 0 0 10px #97f2ff;
+    }
+
+    svg {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    @media (max-width: 700px) {
+      .level,
+      .score {
+        font-size: 28px;
+      }
+
+      .control-btn {
+        font-size: 18px;
+      }
+
+      .game-box {
+        height: 500px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="game-box">
+    <div class="top-bar">
+      <div class="top-left">
+        <div class="lives" id="livesBox">
+          <div class="diamond"></div>
+          <div class="diamond"></div>
+          <div class="diamond"></div>
+        </div>
+        <div class="level">LV1</div>
+        <div class="progress">
+          <div class="progress-fill" id="progressFill"></div>
+        </div>
+      </div>
+      <div class="score" id="scoreText">31144</div>
+    </div>
+
+    <div class="game-area" id="gameArea">
+      <div class="lane lane1"></div>
+      <div class="lane lane2"></div>
+      <div class="lane lane3"></div>
+
+      <div class="ship" id="ship"></div>
+    </div>
+
+    <div class="bottom-bar">
+      <button class="control-btn" id="leftBtn">
+        <span class="arrow-left"></span>
+        <span>MOVE LEFT</span>
+      </button>
+
+      <button class="control-btn" id="rightBtn">
+        <span>MOVE RIGHT</span>
+        <span class="arrow-right"></span>
+      </button>
+    </div>
+
+    <div class="middle-note">Press SPACE to shoot</div>
+
+    <div class="overlay" id="overlay">
+      <div class="overlay-box">
+        <h2 id="overlayTitle">YEEEE!</h2>
+        <p id="overlayText">You cleared the level.</p>
+        <button id="restartBtn">Play Again</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    var gameArea = document.getElementById("gameArea");
+    var ship = document.getElementById("ship");
+    var leftBtn = document.getElementById("leftBtn");
+    var rightBtn = document.getElementById("rightBtn");
+    var scoreText = document.getElementById("scoreText");
+    var progressFill = document.getElementById("progressFill");
+    var overlay = document.getElementById("overlay");
+    var overlayTitle = document.getElementById("overlayTitle");
+    var overlayText = document.getElementById("overlayText");
+    var restartBtn = document.getElementById("restartBtn");
+    var livesBox = document.getElementById("livesBox");
+
+    var lanes = [];
+    var playerLane = 1;
+    var enemies = [];
+    var shots = [];
+    var score = 31144;
+    var lives = 3;
+    var hits = 0;
+    var targetHits = 10;
+    var enemyInterval;
+    var animationId;
+    var gameOver = false;
+
+    function shipSVG() {
+      return `
+        <svg viewBox="0 0 100 90" xmlns="http://www.w3.org/2000/svg">
+          <rect x="28" y="44" width="44" height="22" fill="#c75cff" stroke="#97f2ff" stroke-width="4" />
+          <rect x="38" y="32" width="24" height="14" fill="#c75cff" stroke="#97f2ff" stroke-width="4" />
+          <rect x="18" y="54" width="12" height="10" fill="#c75cff" stroke="#97f2ff" stroke-width="4" />
+          <rect x="70" y="54" width="12" height="10" fill="#c75cff" stroke="#97f2ff" stroke-width="4" />
+          <rect x="34" y="66" width="10" height="10" fill="#c75cff" stroke="#97f2ff" stroke-width="4" />
+          <rect x="56" y="66" width="10" height="10" fill="#c75cff" stroke="#97f2ff" stroke-width="4" />
+        </svg>
+      `;
+    }
+
+    function enemySVG() {
+      return `
+        <svg viewBox="0 0 100 90" xmlns="http://www.w3.org/2000/svg">
+          <polygon points="50,8 82,36 72,36 72,70 58,70 58,56 42,56 42,70 28,70 28,36 18,36" fill="#c75cff" stroke="#97f2ff" stroke-width="4" />
+          <rect x="40" y="28" width="8" height="8" fill="#97f2ff" />
+          <rect x="52" y="28" width="8" height="8" fill="#97f2ff" />
+        </svg>
+      `;
+    }
+
+    function explosionSVG() {
+      return `
+        <svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+          <polygon points="50,5 60,34 92,18 75,45 97,52 73,58 88,86 58,70 50,96 42,70 12,86 27,58 3,52 25,45 8,18 40,34" fill="#fff08e" stroke="#97f2ff" stroke-width="4" />
+        </svg>
+      `;
+    }
+
+    function setLanes() {
+      var width = gameArea.clientWidth;
+      lanes = [width * 0.2, width * 0.5, width * 0.8];
+      moveShip();
+    }
+
+    function moveShip() {
+      ship.style.left = (lanes[playerLane] - ship.offsetWidth / 2) + "px";
+    }
+
+    function goLeft() {
+      if (gameOver) {
+        return;
+      }
+      if (playerLane > 0) {
+        playerLane = playerLane - 1;
+        moveShip();
+      }
+    }
+
+    function goRight() {
+      if (gameOver) {
+        return;
+      }
+      if (playerLane < 2) {
+        playerLane = playerLane + 1;
+        moveShip();
+      }
+    }
+
+    function shoot() {
+      if (gameOver) {
+        return;
+      }
+
+      var shot = document.createElement("div");
+      shot.className = "shot";
+      shot.style.left = (lanes[playerLane] - 3) + "px";
+      shot.style.top = (gameArea.clientHeight - 95) + "px";
+      gameArea.appendChild(shot);
+
+      shots.push({
+        el: shot,
+        lane: playerLane,
+        y: gameArea.clientHeight - 95
+      });
+    }
+
+    function createEnemy() {
+      if (gameOver) {
+        return;
+      }
+
+      var lane = Math.floor(Math.random() * 3);
+      var enemy = document.createElement("div");
+      enemy.className = "enemy";
+      enemy.innerHTML = enemySVG();
+      enemy.style.left = (lanes[lane] - 31) + "px";
+      enemy.style.top = "-52px";
+      gameArea.appendChild(enemy);
+
+      enemies.push({
+        el: enemy,
+        lane: lane,
+        y: -52,
+        speed: 2 + Math.random() * 1.5
+      });
+    }
+
+    function createExplosion(x, y) {
+      var explosion = document.createElement("div");
+      explosion.className = "explosion";
+      explosion.innerHTML = explosionSVG();
+      explosion.style.left = (x - 27) + "px";
+      explosion.style.top = (y - 27) + "px";
+      gameArea.appendChild(explosion);
+
+      setTimeout(function () {
+        explosion.remove();
+      }, 400);
+    }
+
+    function updateLives() {
+      livesBox.innerHTML = "";
+
+      var i;
+      for (i = 0; i < lives; i++) {
+        var diamond = document.createElement("div");
+        diamond.className = "diamond";
+        livesBox.appendChild(diamond);
+      }
+    }
+
+    function updateProgress() {
+      var percent = (hits / targetHits) * 100;
+      progressFill.style.width = percent + "%";
+    }
+
+    function endGame(win) {
+      gameOver = true;
+      clearInterval(enemyInterval);
+      cancelAnimationFrame(animationId);
+      overlay.style.display = "flex";
+
+      if (win) {
+        overlayTitle.textContent = "YEEEE!";
+        overlayText.textContent = "You destroyed all enemies.";
+      } else {
+        overlayTitle.textContent = "GAME OVER";
+        overlayText.textContent = "You lost all lives.";
+      }
+    }
+
+    function checkHit(enemyIndex, shotIndex) {
+      var enemy = enemies[enemyIndex];
+      var shot = shots[shotIndex];
+
+      createExplosion(lanes[enemy.lane], enemy.y + 25);
+
+      enemy.el.remove();
+      shot.el.remove();
+
+      enemies.splice(enemyIndex, 1);
+      shots.splice(shotIndex, 1);
+
+      score = score + 120;
+      hits = hits + 1;
+
+      scoreText.textContent = score;
+      updateProgress();
+
+      if (hits >= targetHits) {
+        endGame(true);
+      }
+    }
+
+    function updateGame() {
+      var i;
+      var j;
+
+      if (gameOver) {
+        return;
+      }
+
+      for (i = shots.length - 1; i >= 0; i--) {
+        shots[i].y = shots[i].y - 7;
+        shots[i].el.style.top = shots[i].y + "px";
+
+        if (shots[i].y < -30) {
+          shots[i].el.remove();
+          shots.splice(i, 1);
+        }
+      }
+
+      for (i = enemies.length - 1; i >= 0; i--) {
+        enemies[i].y = enemies[i].y + enemies[i].speed;
+        enemies[i].el.style.top = enemies[i].y + "px";
+
+        if (enemies[i].y > gameArea.clientHeight - 85 && enemies[i].lane === playerLane) {
+          createExplosion(lanes[playerLane], gameArea.clientHeight - 42);
+          enemies[i].el.remove();
+          enemies.splice(i, 1);
+
+          lives = lives - 1;
+          updateLives();
+
+          if (lives <= 0) {
+            endGame(false);
+            return;
+          }
+        } else if (enemies[i] && enemies[i].y > gameArea.clientHeight + 20) {
+          enemies[i].el.remove();
+          enemies.splice(i, 1);
+
+          lives = lives - 1;
+          updateLives();
+
+          if (lives <= 0) {
+            endGame(false);
+            return;
+          }
+        }
+      }
+
+      for (i = enemies.length - 1; i >= 0; i--) {
+        for (j = shots.length - 1; j >= 0; j--) {
+          if (
+            enemies[i] &&
+            shots[j] &&
+            enemies[i].lane === shots[j].lane &&
+            shots[j].y <= enemies[i].y + 42 &&
+            shots[j].y >= enemies[i].y - 10
+          ) {
+            checkHit(i, j);
+            break;
+          }
+        }
+      }
+
+      animationId = requestAnimationFrame(updateGame);
+    }
+
+    function resetGame() {
+      var i;
+
+      enemies = [];
+      shots = [];
+      score = 31144;
+      lives = 3;
+      hits = 0;
+      playerLane = 1;
+      gameOver = false;
+
+      scoreText.textContent = score;
+      updateLives();
+      updateProgress();
+      overlay.style.display = "none";
+
+      var oldEnemies = document.querySelectorAll(".enemy");
+      for (i = 0; i < oldEnemies.length; i++) {
+        oldEnemies[i].remove();
+      }
+
+      var oldShots = document.querySelectorAll(".shot");
+      for (i = 0; i < oldShots.length; i++) {
+        oldShots[i].remove();
+      }
+
+      var oldExplosions = document.querySelectorAll(".explosion");
+      for (i = 0; i < oldExplosions.length; i++) {
+        oldExplosions[i].remove();
+      }
+
+      setLanes();
+
+      clearInterval(enemyInterval);
+      enemyInterval = setInterval(createEnemy, 1100);
+
+      cancelAnimationFrame(animationId);
+      animationId = requestAnimationFrame(updateGame);
+    }
+
+    leftBtn.onclick = goLeft;
+    rightBtn.onclick = goRight;
+    restartBtn.onclick = resetGame;
+
+    document.addEventListener("keydown", function (event) {
+      if (event.key === "ArrowLeft") {
+        goLeft();
+      } else if (event.key === "ArrowRight") {
+        goRight();
+      } else if (event.key === " ") {
+        event.preventDefault();
+        shoot();
+      }
+    });
+
+    window.addEventListener("resize", setLanes);
+
+    ship.innerHTML = shipSVG();
+    setLanes();
+    resetGame();
+  </script>
+</body>
+</html>
